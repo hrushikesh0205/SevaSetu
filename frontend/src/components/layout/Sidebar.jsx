@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   LayoutDashboard, CalendarDays, Map, User,
   LogOut, ChevronLeft, ChevronRight,
-  Users, BarChart3, FileText, Sparkles, UserCheck, TrendingUp, ClipboardList, FolderKanban, Heart, Activity, ClipboardCheck
+  Users, BarChart3, FileText, Sparkles, UserCheck, TrendingUp, ClipboardList, FolderKanban, Activity, ClipboardCheck
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -13,7 +13,6 @@ const VOLUNTEER_NAV = [
   { label: 'Event Map', icon: Map, path: '/dashboard/volunteer?tab=map', tab: 'map' },
   { label: 'My Tasks', icon: ClipboardCheck, path: '/dashboard/volunteer?tab=tasks', tab: 'tasks' },
   { label: 'Certificates', icon: FileText, path: '/dashboard/volunteer?tab=certificates', tab: 'certificates' },
-  { label: 'Donations', icon: Heart, path: '/dashboard/volunteer?tab=donations', tab: 'donations' },
   { label: 'Profile', icon: User, path: '/dashboard/volunteer?tab=profile', tab: 'profile' },
 ];
 
@@ -37,7 +36,6 @@ const NGO_NAV = [
   { label: 'Coordinators', icon: Users, path: '/dashboard/ngo?tab=coordinators', tab: 'coordinators' },
   { label: 'Attendance', icon: UserCheck, path: '/dashboard/ngo?tab=attendance', tab: 'attendance' },
   { label: 'Reports', icon: BarChart3, path: '/dashboard/ngo?tab=reports', tab: 'reports' },
-  { label: 'Donations', icon: Heart, path: '/dashboard/ngo?tab=donations', tab: 'donations' },
 ];
 
 const ADMIN_NAV = [
@@ -46,7 +44,6 @@ const ADMIN_NAV = [
   { label: 'Users', icon: Users, path: '/dashboard/admin?tab=users', tab: 'users' },
   { label: 'Events', icon: CalendarDays, path: '/dashboard/admin?tab=events', tab: 'events' },
   { label: 'Events Map', icon: Map, path: '/dashboard/admin?tab=map', tab: 'map' },
-  { label: 'Donations', icon: FileText, path: '/dashboard/admin?tab=donations', tab: 'donations' },
 ];
 
 const NAV_MAP = {

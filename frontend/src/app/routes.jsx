@@ -18,7 +18,6 @@ import LoginPage from '../pages/Login/LoginPage';
 import RegisterPage from '../pages/Register/RegisterPage';
 import AboutPage from '../pages/About/AboutPage'; 
 import ImpactStoriesPage from '../pages/ImpactStories/ImpactStoriesPage';
-import DonatePage from '../pages/Donate/DonatePage';
 
 import SettingsPage from '../pages/Settings/SettingsPage';
 import NotificationsPage from '../pages/Notifications/NotificationsPage';
@@ -95,7 +94,6 @@ export default function AppRoutes() {
       <Route path="/events/map" element={<EventsMapPage />} />
       <Route path="/events/explore" element={<Navigate to="/events" replace />} />
       <Route path="/events/:id" element={<EventDetailsPage />} />
-      <Route path="/donate" element={<DonatePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<RegisterPage />} />
       <Route path="/about" element={<AboutPage />} /> {/* ✅ Working Now */}

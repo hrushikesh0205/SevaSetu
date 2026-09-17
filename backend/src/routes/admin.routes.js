@@ -1,7 +1,6 @@
 import express from 'express';
 import {
   approveNGOApplication,
-  getAdminDonations,
   getAdminEvents,
   getAdminOverview,
   getAdminUsers,
@@ -21,6 +20,5 @@ router.get('/applications', getNGOApplications);
 router.patch('/applications/:id/approve', approveNGOApplication);
 router.patch('/applications/:id/reject', rejectNGOApplication);
 router.get('/events', getAdminEvents);
-router.get('/donations', getAdminDonations);
 
 export default router;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Calendar, Clock, Award, TrendingUp, MapPin, Download, Camera, User, Gift, Building2, Map } from 'lucide-react';
+import { Calendar, Clock, Award, TrendingUp, MapPin, Download, Camera, User, Map } from 'lucide-react';
 import {
   getVolunteerStats,
   getVolunteerEvents,
@@ -10,7 +10,6 @@ import {
   declineOffer,
   getEvents,
 } from '../../services/eventService';
-import { getDonationFeed, getVolunteerDonationHub, createDonationOffer } from '../../services/donationService';
 import EventsMapView from '../../components/map/EventsMapView';
 import Loader from '../../components/ui/Loader';
 import VolunteerTasksTab from './VolunteerTasksTab';
@@ -65,7 +64,7 @@ export default function VolunteerDashboard() {
 
   useEffect(() => {
     const requestedTab = searchParams.get('tab');
-    const allowedTabs = ['dashboard', 'events', 'map', 'tasks', 'certificates', 'profile', 'donations'];
+    const allowedTabs = ['dashboard', 'events', 'map', 'tasks', 'certificates', 'profile'];
     const nextTab = allowedTabs.includes(requestedTab) ? requestedTab : 'dashboard';
     if (requestedTab !== nextTab) {
       setSearchParams({ tab: nextTab }, { replace: true });
@@ -138,7 +137,6 @@ export default function VolunteerDashboard() {
         {activeTab === 'tasks' && <VolunteerTasksTab />}
         {activeTab === 'certificates' && <CertificatesTab certificates={certificates} />}
         {activeTab === 'profile' && <ProfileTab />}
-        {activeTab === 'donations' && <VolunteerDonationsTab />}
     </>
   );
 }
@@ -730,183 +728,6 @@ function VolunteerMapTab() {
           role="volunteer"
           onViewEvent={(id) => navigate(`/events/${id}`)}
         />
-      )}
-    </div>
-  );
-}
-
-const emptyOfferForm = {
-  title: '', category: '', quantity: 1, unit: 'items',
-  description: '', condition: 'Good', location: '',
-};
-
-function VolunteerDonationsTab() {
-  const [feed, setFeed] = useState({ offers: [], needs: [] });
-  const [myHub, setMyHub] = useState({ offers: [], requests: [] });
-  const [form, setForm] = useState(emptyOfferForm);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const loadData = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [feedData, hubData] = await Promise.all([getDonationFeed(), getVolunteerDonationHub()]);
-      setFeed(feedData || { offers: [], needs: [] });
-      setMyHub(hubData || { offers: [], requests: [] });
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to load donations');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { loadData(); }, []);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true); setError(''); setSuccess('');
-    try {
-      await createDonationOffer({ ...form, quantity: Number(form.quantity) });
-      setForm(emptyOfferForm);
-      setSuccess('Donation offer posted successfully!');
-      await loadData();
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to post offer');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const field = (label, key, type = 'text', placeholder = '') => (
-    <div>
-      <label className="block text-sm font-semibold text-slate-700 mb-1">{label}</label>
-      <input
-        type={type}
-        value={form[key]}
-        onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
-        placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-      />
-    </div>
-  );
-
-  if (loading) return <div className="flex justify-center py-16"><Loader size="lg" /></div>;
-
-  return (
-    <div className="space-y-6">
-      {error && <div className="rounded-xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 px-5 py-4 border border-red-100 dark:border-red-800">{error}</div>}
-      {success && <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 px-5 py-4 border border-emerald-100 dark:border-emerald-800">{success}</div>}
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Post a donation offer */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-              <Gift className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Post a Donation Offer</h2>
-          </div>
-          <div className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {field('Donation item *', 'title', 'text', 'Clothes, books, blankets…')}
-                {field('Category *', 'category', 'text', 'Clothing, Food, Books…')}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {field('Quantity', 'quantity', 'number')}
-                {field('Unit', 'unit', 'text', 'bags, boxes, pcs')}
-              </div>
-              {field('Location / Pickup area', 'location', 'text', 'City or area')}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Condition</label>
-                <select
-                  value={form.condition}
-                  onChange={(e) => setForm((p) => ({ ...p, condition: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {['New', 'Like New', 'Good', 'Fair', 'Poor'].map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                  placeholder="Brief description of what you're donating"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={submitting || !form.title || !form.category}
-                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Posting…' : 'Post Donation Offer'}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* What NGOs Need */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
-            <div className="w-9 h-9 flex-shrink-0 rounded-xl bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center">
-              <Building2 className="h-5 w-5 text-teal-700 dark:text-teal-400" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">What NGOs Need</h2>
-          </div>
-          <div className="p-6 space-y-3 max-h-[420px] overflow-y-auto">
-            {feed.needs.length === 0 ? (
-              <p className="text-slate-500 dark:text-slate-400 text-sm text-center py-8">No NGO needs posted yet.</p>
-            ) : feed.needs.map((need) => (
-              <div key={need._id} className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 border border-slate-100 dark:border-slate-700">
-                <div className="font-semibold text-slate-900 dark:text-white">{need.title}</div>
-                <div className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                  {need.ngoId?.organization || need.ngoId?.name || 'NGO'}
-                </div>
-                <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 dark:text-slate-500">
-                  <span>{need.quantity} {need.unit}</span>
-                  <span className={`px-2 py-0.5 rounded-full font-semibold ${need.urgency === 'high' ? 'bg-red-100 text-red-700' : need.urgency === 'low' ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-700'}`}>
-                    {need.urgency || 'medium'} urgency
-                  </span>
-                  {need.location && <span>{need.location}</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* My active offers */}
-      {myHub.offers?.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-700">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">My Donation Offers</h2>
-          </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {myHub.offers.map((offer) => (
-              <div key={offer._id} className="px-6 py-4 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-slate-900 dark:text-white">{offer.title}</div>
-                  <div className="text-sm text-slate-500 dark:text-slate-400">{offer.quantity} {offer.unit} · {offer.category}</div>
-                </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                  offer.status === 'available' ? 'bg-emerald-100 text-emerald-700' :
-                  offer.status === 'fulfilled' ? 'bg-blue-100 text-blue-700' :
-                  'bg-amber-100 text-amber-700'
-                }`}>
-                  {offer.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </div>
   );

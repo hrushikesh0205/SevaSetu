@@ -4,7 +4,6 @@ import { CheckCircle2, Clock3, FolderKanban, ShieldCheck, Users, XCircle, Map as
 import Loader from '../../components/ui/Loader';
 import {
   approveNGOApplication,
-  getAdminDonations,
   getAdminEvents,
   getAdminOverview,
   getAdminUsers,
@@ -20,7 +19,6 @@ export default function AdminDashboard() {
   const [applications, setApplications] = useState([]);
   const [users, setUsers] = useState({ volunteers: [], coordinators: [], ngos: [] });
   const [events, setEvents] = useState([]);
-  const [donations, setDonations] = useState({ offers: [], needs: [], requests: [] });
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,18 +27,16 @@ export default function AdminDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [overviewData, applicationsData, usersData, eventsData, donationsData] = await Promise.all([
+      const [overviewData, applicationsData, usersData, eventsData] = await Promise.all([
         getAdminOverview(),
         getNGOApplications('all'),
         getAdminUsers(),
         getAdminEvents(),
-        getAdminDonations(),
       ]);
       setOverview(overviewData);
       setApplications(Array.isArray(applicationsData) ? applicationsData : []);
       setUsers(usersData || { volunteers: [], coordinators: [], ngos: [] });
       setEvents(Array.isArray(eventsData) ? eventsData : []);
-      setDonations(donationsData || { offers: [], needs: [], requests: [] });
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Failed to load admin dashboard');
     } finally {
@@ -54,7 +50,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const requestedTab = searchParams.get('tab');
-    const allowedTabs = ['overview', 'applications', 'users', 'events', 'donations', 'map'];
+    const allowedTabs = ['overview', 'applications', 'users', 'events', 'map'];
     const nextTab = allowedTabs.includes(requestedTab) ? requestedTab : 'overview';
     if (requestedTab !== nextTab) {
       setSearchParams({ tab: nextTab }, { replace: true });
@@ -112,7 +108,7 @@ export default function AdminDashboard() {
         <ShieldCheck className="h-10 w-10 text-emerald-300" />
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">Platform Admin Dashboard</h2>
-          <p className="text-emerald-100 text-sm sm:text-base">Approve NGO identities, review platform users, monitor donations, and oversee events.</p>
+          <p className="text-emerald-100 text-sm sm:text-base">Approve NGO identities, review platform users, and oversee events.</p>
         </div>
       </div>
 
@@ -124,7 +120,7 @@ export default function AdminDashboard() {
                 { label: 'Pending NGO approvals', value: overview?.pendingApplications ?? 0, icon: Clock3 },
                 { label: 'Verified NGOs', value: overview?.ngos ?? 0, icon: CheckCircle2 },
                 { label: 'Volunteers', value: overview?.volunteers ?? 0, icon: Users },
-                { label: 'Donation requests', value: overview?.donationRequests ?? 0, icon: FolderKanban },
+                { label: 'Total events', value: overview?.events ?? 0, icon: FolderKanban },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -204,44 +200,6 @@ export default function AdminDashboard() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {activeTab === 'donations' && (
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <SimpleListCard
-              title="Donation offers"
-              items={donations.offers}
-              renderItem={(item) => (
-                <>
-                  <div className="font-semibold text-slate-900">{item.title}</div>
-                  <div className="text-sm text-slate-600">Donor: {item.donorUserId?.name || 'Unknown'}</div>
-                  <div className="text-xs text-slate-500">Status: {item.status}</div>
-                </>
-              )}
-            />
-            <SimpleListCard
-              title="NGO needs"
-              items={donations.needs}
-              renderItem={(item) => (
-                <>
-                  <div className="font-semibold text-slate-900">{item.title}</div>
-                  <div className="text-sm text-slate-600">NGO: {item.ngoId?.organization || item.ngoId?.name || 'Unknown'}</div>
-                  <div className="text-xs text-slate-500">Urgency: {item.urgency || 'medium'}</div>
-                </>
-              )}
-            />
-            <SimpleListCard
-              title="Donation requests"
-              items={donations.requests}
-              renderItem={(item) => (
-                <>
-                  <div className="font-semibold text-slate-900">{item.offerId?.title || 'Donation request'}</div>
-                  <div className="text-sm text-slate-600">NGO: {item.ngoId?.organization || item.ngoId?.name || 'Unknown'}</div>
-                  <div className="text-xs text-slate-500">Status: {item.status}</div>
-                </>
-              )}
-            />
           </div>
         )}
         {activeTab === 'map' && (
@@ -389,24 +347,6 @@ function UserSection({ title, users = [] }) {
           </div>
         ))}
         {users.length === 0 && <div className="px-6 py-6 text-sm text-slate-500">No records available.</div>}
-      </div>
-    </div>
-  );
-}
-
-function SimpleListCard({ title, items = [], renderItem }) {
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div className="px-6 py-5 border-b border-slate-200">
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-      </div>
-      <div className="divide-y divide-slate-200 max-h-[32rem] overflow-y-auto">
-        {items.map((item) => (
-          <div key={item._id} className="px-6 py-4">
-            {renderItem(item)}
-          </div>
-        ))}
-        {items.length === 0 && <div className="px-6 py-6 text-sm text-slate-500">No records available.</div>}
       </div>
     </div>
   );

@@ -7,8 +7,8 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 
 const ROLE_OPTIONS = [
-  { value: ROLES.VOLUNTEER, label: 'Volunteer', desc: 'Donate time, resources, and support', icon: Users },
-  { value: ROLES.NGO, label: 'NGO', desc: 'Apply for verified access to create events and receive donations', icon: Heart },
+  { value: ROLES.VOLUNTEER, label: 'Volunteer', desc: 'Contribute time, skills, and support', icon: Users },
+  { value: ROLES.NGO, label: 'NGO', desc: 'Apply for verified access to create and manage events', icon: Heart },
 ];
 
 export default function RegisterPage() {

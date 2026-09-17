@@ -1,8 +1,5 @@
 import { User } from '../models/User.model.js';
 import { Event } from '../models/Event.model.js';
-import { DonationOffer } from '../models/DonationOffer.model.js';
-import { DonationNeed } from '../models/DonationNeed.model.js';
-import { DonationRequest } from '../models/DonationRequest.model.js';
 import { Notification } from '../modules/notifications/notification.model.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -48,15 +45,12 @@ async function createSystemNotification({ recipient, sender, type, title, messag
 }
 
 export const getAdminOverview = asyncHandler(async (req, res) => {
-  const [volunteers, coordinators, ngos, pendingApplications, events, donationOffers, donationNeeds, donationRequests] = await Promise.all([
+  const [volunteers, coordinators, ngos, pendingApplications, events] = await Promise.all([
     User.countDocuments({ role: 'volunteer' }),
     User.countDocuments({ role: 'coordinator' }),
     User.countDocuments({ role: 'ngo' }),
     User.countDocuments({ role: 'ngo', verificationStatus: 'pending' }),
     Event.countDocuments(),
-    DonationOffer.countDocuments(),
-    DonationNeed.countDocuments(),
-    DonationRequest.countDocuments(),
   ]);
 
   res.json({
@@ -67,9 +61,6 @@ export const getAdminOverview = asyncHandler(async (req, res) => {
       ngos,
       pendingApplications,
       events,
-      donationOffers,
-      donationNeeds,
-      donationRequests,
     },
   });
 });
@@ -172,18 +163,4 @@ export const getAdminEvents = asyncHandler(async (req, res) => {
     .lean();
 
   res.json({ success: true, data: events });
-});
-
-export const getAdminDonations = asyncHandler(async (req, res) => {
-  const [offers, needs, requests] = await Promise.all([
-    DonationOffer.find().populate('donorUserId', 'name email').sort({ createdAt: -1 }).lean(),
-    DonationNeed.find().populate('ngoId', 'name organization').sort({ createdAt: -1 }).lean(),
-    DonationRequest.find()
-      .populate('offerId', 'title status quantity unit')
-      .populate('ngoId', 'name organization')
-      .sort({ createdAt: -1 })
-      .lean(),
-  ]);
-
-  res.json({ success: true, data: { offers, needs, requests } });
 });

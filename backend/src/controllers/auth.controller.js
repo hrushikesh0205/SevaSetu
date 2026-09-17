@@ -5,7 +5,7 @@ import { supabase } from '../config/supabase.js';
 import { generateToken } from '../utils/generateToken.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-const NGO_PROOF_BUCKET = 'ngoproof';
+const NGO_PROOF_BUCKET = process.env.SUPABASE_TASK_PROOF_BUCKET || 'ngoproof';
 const MAX_NGO_PROOF_SIZE = 3 * 1024 * 1024;
 
 const allowedProofMimeTypes = new Set([
@@ -48,20 +48,54 @@ export const uploadNGOProof = multer({
 }).single('supportingDocument');
 
 async function uploadNGOProofToSupabase(file) {
+  const bucket = process.env.SUPABASE_TASK_PROOF_BUCKET || NGO_PROOF_BUCKET;
   const uniqueName = `ngo-proofs/${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${sanitizeFileName(file.originalname)}`;
 
-  const { data, error } = await supabase.storage
-    .from(NGO_PROOF_BUCKET)
-    .upload(uniqueName, file.buffer, {
-      contentType: file.mimetype || 'application/octet-stream',
-      upsert: false,
-    });
-
-  if (error) {
-    throw new Error(error.message || 'Failed to upload NGO proof to Supabase');
+  let uploadResult;
+  try {
+    uploadResult = await supabase.storage
+      .from(bucket)
+      .upload(uniqueName, file.buffer, {
+        contentType: file.mimetype || 'application/octet-stream',
+        upsert: false,
+      });
+  } catch (err) {
+    const errStr = String(err?.message || err);
+    if (errStr.includes('fetch failed') || err?.cause?.code === 'ENOTFOUND') {
+      const customErr = new Error('NGO document upload service is unavailable. Please verify SUPABASE_URL in backend/.env.');
+      customErr.statusCode = 503;
+      throw customErr;
+    }
+    const customErr = new Error(`NGO document upload failed: ${err.message || errStr}`);
+    customErr.statusCode = 502;
+    throw customErr;
   }
 
-  const { data: urlData } = supabase.storage.from(NGO_PROOF_BUCKET).getPublicUrl(data?.path || uniqueName);
+  const { data, error } = uploadResult;
+
+  if (error) {
+    const errorMsg = String(error.message || error);
+    if (errorMsg.toLowerCase().includes('bucket not found') || error.statusCode === '404' || error.status === 404) {
+      const customErr = new Error(`NGO verification document storage is not configured. Bucket '${bucket}' was not found in Supabase.`);
+      customErr.statusCode = 500;
+      throw customErr;
+    }
+    if (errorMsg.includes('fetch failed')) {
+      const customErr = new Error('NGO document upload service is unavailable. Please verify SUPABASE_URL in backend/.env.');
+      customErr.statusCode = 503;
+      throw customErr;
+    }
+    if (error.statusCode === '401' || error.statusCode === '403' || error.status === 401 || error.status === 403) {
+      const customErr = new Error('Storage authorization failed. Please check your Supabase service key.');
+      customErr.statusCode = 500;
+      throw customErr;
+    }
+    const customErr = new Error(`NGO document upload failed: ${error.message || 'Failed to upload document to Supabase'}`);
+    customErr.statusCode = 500;
+    throw customErr;
+  }
+
+  const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(data?.path || uniqueName);
 
   return {
     name: file.originalname,
@@ -145,8 +179,7 @@ export const register = asyncHandler(async (req, res) => {
 
     const hasDocument =
       Boolean(req.file) ||
-      Boolean(supportingDocument?.documentUrl?.trim()) ||
-      Boolean(supportingDocument?.dataUrl?.trim());
+      Boolean(supportingDocument?.documentUrl?.trim());
 
     if (!hasDocument) {
       return res.status(400).json({
@@ -174,7 +207,6 @@ export const register = asyncHandler(async (req, res) => {
         mimeType: supportingDocument?.mimeType,
         size: supportingDocument?.size,
         documentUrl: supportingDocument?.documentUrl,
-        dataUrl: supportingDocument?.dataUrl,
         uploadedAt: new Date(),
       };
     }

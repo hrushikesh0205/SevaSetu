@@ -29,8 +29,3 @@ export const getAdminEvents = async () => {
   const { data } = await api.get('/admin/events');
   return data?.data ?? [];
 };
-
-export const getAdminDonations = async () => {
-  const { data } = await api.get('/admin/donations');
-  return data?.data ?? data;
-};

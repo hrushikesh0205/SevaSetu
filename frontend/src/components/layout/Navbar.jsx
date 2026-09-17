@@ -34,7 +34,6 @@ export default function Navbar() {
           <Link to="/" className={navLinkClass('/')}>Home</Link>
           <Link to="/events" className={navLinkClass('/events')}>Explore Events</Link>
           <Link to="/events/map" className={navLinkClass('/events/map')}>Event Map</Link>
-          <Link to="/donate" className={navLinkClass('/donate')}>Donate</Link>
           <Link to="/stories" className={navLinkClass('/stories')}>Impact Stories</Link>
           <Link to="/about" className={navLinkClass('/about')}>About</Link>
         </div>
@@ -109,7 +108,6 @@ export default function Navbar() {
             <Link to="/events" className="block py-3 text-slate-700 dark:text-slate-300 hover:text-emerald-700 font-medium" onClick={() => setIsOpen(false)}>Explore Events</Link>
             <Link to="/events/map" className="block py-3 text-slate-700 dark:text-slate-300 hover:text-emerald-700 font-medium" onClick={() => setIsOpen(false)}>Event Map</Link>
             <Link to="/stories" className="block py-3 text-slate-700 dark:text-slate-300 hover:text-emerald-700 font-medium" onClick={() => setIsOpen(false)}>Impact Stories</Link>
-            <Link to="/donate" className="block py-3 text-slate-700 dark:text-slate-300 hover:text-emerald-700 font-medium" onClick={() => setIsOpen(false)}>Donate</Link>
             <Link to="/about" className="block py-3 text-slate-700 dark:text-slate-300 hover:text-emerald-700 font-medium" onClick={() => setIsOpen(false)}>About</Link>
 
           </div>

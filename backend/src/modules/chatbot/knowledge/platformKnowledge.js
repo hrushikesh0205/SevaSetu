@@ -360,14 +360,4 @@ Gemini analyzes previously submitted coordinator reports and provides:
 - KPI summary
 The dashboard also visualizes trend graphs such as attendance trend and category distribution.`,
   },
-  {
-    id: 'general-007',
-    role: 'all',
-    category: 'donations',
-    title: 'Donation hub role-specific behavior',
-    content: `Donation Hub is role-aware:
-- Volunteers can post donation offers and view NGO needs.
-- NGOs can submit needs and request volunteer offers.
-- Management history is tracked in profile pages (Volunteer/NGO) rather than crowding the donation page.`,
-  },
 ];

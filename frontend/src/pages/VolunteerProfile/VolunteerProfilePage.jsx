@@ -7,18 +7,11 @@ import {
   Calendar,
   ArrowLeft,
   CheckCircle2,
-  Gift,
-  PackageCheck,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getVolunteerProfileByCoordinator } from '../../services/eventService';
 import { getProfile, updateProfile } from '../../services/userService';
 import { getVolunteerStats, getVolunteerEvents } from '../../services/eventService';
-import {
-  getVolunteerDonationHub,
-  approveDonationRequest,
-  declineDonationRequest,
-} from '../../services/donationService';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import Loader from '../../components/ui/Loader';
 
@@ -37,12 +30,10 @@ export default function VolunteerProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [donationHub, setDonationHub] = useState({ offers: [], requests: [] });
-  const [donationLoading, setDonationLoading] = useState(false);
-  const [donationError, setDonationError] = useState('');
   const [demographics, setDemographics] = useState({ age: '', gender: 'prefer_not_to_say' });
   const [savingDemographics, setSavingDemographics] = useState(false);
   const [demographicsSuccess, setDemographicsSuccess] = useState('');
+  const [demographicsError, setDemographicsError] = useState('');
 
   const isOwnProfile =
     user?.role === 'volunteer' && (id === 'me' || String(id) === String(user?._id ?? user?.id));
@@ -53,8 +44,8 @@ export default function VolunteerProfilePage() {
     setError(null);
 
     if (isOwnProfile) {
-      Promise.all([getProfile(), getVolunteerStats(), getVolunteerEvents(), getVolunteerDonationHub().catch(() => ({ offers: [], requests: [] }))])
-        .then(([profileData, statsData, eventsData, donationData]) => {
+      Promise.all([getProfile(), getVolunteerStats(), getVolunteerEvents()])
+        .then(([profileData, statsData, eventsData]) => {
           if (cancelled) return;
           const registered = eventsData?.registered ?? [];
           const completed = eventsData?.completed ?? [];
@@ -69,7 +60,6 @@ export default function VolunteerProfilePage() {
             offeredRole: ev.offeredRole,
             attendedAt: ev.status === 'attended' ? ev.date : null,
           }));
-          setDonationHub(donationData || { offers: [], requests: [] });
           setProfile({
             id: user._id ?? user.id,
             name: profileData?.name ?? user?.name,
@@ -127,7 +117,7 @@ export default function VolunteerProfilePage() {
     if (!isOwnProfile || savingDemographics) return;
     setSavingDemographics(true);
     setDemographicsSuccess('');
-    setDonationError('');
+    setDemographicsError('');
     try {
       const payload = {
         gender: demographics.gender,
@@ -142,7 +132,7 @@ export default function VolunteerProfilePage() {
       setDemographicsSuccess('Age and gender updated.');
       setTimeout(() => setDemographicsSuccess(''), 2500);
     } catch (err) {
-      setDonationError(err?.response?.data?.message || 'Failed to update age/gender');
+      setDemographicsError(err?.response?.data?.message || 'Failed to update age/gender');
     } finally {
       setSavingDemographics(false);
     }
@@ -293,6 +283,7 @@ export default function VolunteerProfilePage() {
                     {savingDemographics ? 'Saving...' : 'Save Age & Gender'}
                   </button>
                   {demographicsSuccess && <span className="text-xs text-emerald-700">{demographicsSuccess}</span>}
+                  {demographicsError && <span className="text-xs text-red-600">{demographicsError}</span>}
                 </div>
               </div>
             )}
@@ -386,94 +377,6 @@ export default function VolunteerProfilePage() {
             )}
           </section>
 
-          {/* ── Donations section — own profile only ── */}
-          {isOwnProfile && (
-            <section>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <Gift className="h-5 w-5 text-emerald-600 dark:text-emerald-500" />
-                My Donation Activity
-              </h2>
-
-              {/* Posted offers */}
-              <div className="mb-6">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-200 mb-3 flex items-center gap-2">
-                  <PackageCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
-                  Donation Offers Posted
-                </h3>
-                {donationHub.offers.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {donationHub.offers.map((offer) => (
-                      <div
-                        key={offer.id ?? offer._id}
-                        className="rounded-xl border border-gray-200 dark:border-slate-700 p-4 bg-gray-50 dark:bg-slate-800/50"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="font-medium text-gray-900 dark:text-white">{offer.title}</div>
-                            <div className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{offer.category}</div>
-                          </div>
-                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            offer.status === 'approved' || offer.status === 'matched'
-                              ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
-                              : offer.status === 'open'
-                              ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300'
-                              : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
-                          }`}>
-                            {offer.status}
-                          </span>
-                        </div>
-                        <div className="mt-2 text-xs text-gray-600 dark:text-slate-400">
-                          {offer.quantity} {offer.unit}
-                          {offer.location && <span className="ml-2">· {offer.location}</span>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/50 border border-transparent dark:border-slate-800/50 rounded-lg py-4 px-4">
-                    You haven't posted any donation offers yet.{' '}
-                    <Link to="/donate" className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">
-                      Post a donation
-                    </Link>
-                    .
-                  </p>
-                )}
-              </div>
-
-              {/* Incoming NGO requests */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-200 mb-3 flex items-center gap-2">
-                  <Gift className="h-4 w-4 text-amber-500" />
-                  NGO Requests for Your Offers
-                </h3>
-                {donationHub.requests.length > 0 ? (
-                  <div className="space-y-3">
-                    {donationHub.requests.map((req) => (
-                      <DonationRequestRow
-                        key={req.id ?? req._id}
-                        request={req}
-                        onApprove={async () => {
-                          await approveDonationRequest(req.id ?? req._id);
-                          const hub = await getVolunteerDonationHub();
-                          setDonationHub(hub || { offers: [], requests: [] });
-                        }}
-                        onDecline={async () => {
-                          await declineDonationRequest(req.id ?? req._id);
-                          const hub = await getVolunteerDonationHub();
-                          setDonationHub(hub || { offers: [], requests: [] });
-                        }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800/50 border border-transparent dark:border-slate-800/50 rounded-lg py-4 px-4">
-                    No NGOs have requested your donations yet.
-                  </p>
-                )}
-              </div>
-            </section>
-          )}
-
           {isOwnProfile && (
             <div className="pt-4">
               <Link
@@ -489,48 +392,5 @@ export default function VolunteerProfilePage() {
         </div>
       </div>
     </>
-  );
-}
-
-function DonationRequestRow({ request, onApprove, onDecline }) {
-  return (
-    <div className="rounded-xl border border-gray-200 dark:border-slate-700 p-4 bg-white dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-start gap-4">
-      <div className="flex-1">
-        <div className="font-medium text-gray-900 dark:text-white">{request.offer?.title || 'Donation offer'}</div>
-        <div className="text-sm text-gray-600 dark:text-slate-400 mt-0.5">
-          {request.ngo?.organization || request.ngo?.name || 'NGO'}
-        </div>
-        {request.message && (
-          <p className="text-sm text-gray-500 dark:text-slate-500 mt-1 italic">"{request.message}"</p>
-        )}
-        <span className={`inline-block mt-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
-          request.status === 'approved'
-            ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
-            : request.status === 'declined'
-            ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300'
-            : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
-        }`}>
-          {request.status}
-        </span>
-      </div>
-      {request.status === 'requested' && (
-        <div className="flex gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onApprove}
-            className="px-3 py-1.5 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800"
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            onClick={onDecline}
-            className="px-3 py-1.5 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700"
-          >
-            Decline
-          </button>
-        </div>
-      )}
-    </div>
   );
 }

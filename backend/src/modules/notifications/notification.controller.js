@@ -54,10 +54,6 @@ function formatNotificationForDisplay(n) {
       return { ...base, eventTitle };
     case 'EMERGENCY_ALERT':
       return { ...base, senderName, eventTitle, emergency: true };
-    case 'DONATION_REQUEST':
-    case 'DONATION_APPROVED':
-    case 'DONATION_DECLINED':
-    case 'PICKUP_SCHEDULED':
     case 'NGO_APPROVAL':
     case 'NGO_REJECTION':
     case 'SYSTEM':

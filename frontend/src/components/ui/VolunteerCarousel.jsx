@@ -11,7 +11,7 @@ const slides = [
   {
     id: 2,
     image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=2070&auto=format&fit=crop',
-    caption: 'Volunteers saving lives through blood donation camps',
+    caption: 'Volunteers saving lives through health and medical relief camps',
   },
   {
     id: 3,

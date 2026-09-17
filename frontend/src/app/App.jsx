@@ -12,7 +12,6 @@ import { ThemeProvider } from '../context/ThemeContext';
 const SIDEBAR_PATHS = [
   '/dashboard/',
   '/events',
-  '/donate',
   '/stories',
   '/volunteer/me',
   '/volunteer/',
